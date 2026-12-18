@@ -1,0 +1,167 @@
+<!DOCTYPE html>
+<html>
+<head>
+<title>School App - By Edgar</title>
+<style>
+body { font-family: Arial; background: #f0f2f5; text-align: center; padding: 10px; transition: 0.3s; }
+body.dark { background: #121212; color: white; }
+body.dark .box { background: #1e1e1e; color: white; }
+.box { background: white; max-width: 540px; margin: 15px auto; padding: 20px; border-radius: 15px; box-shadow: 0 4px 15px rgba(0,0,0,0.1); }
+input, select { width: 92%; padding: 10px; margin: 5px; border: 1px solid #ddd; border-radius: 8px; }
+button { background: #1877f2; color: white; border: none; padding: 11px 16px; border-radius: 8px; cursor: pointer; margin: 3px; }
+.green { background: #28a745; } .red { background: #dc3545; } .purple { background: #6f42c1; } .black { background: #333; } .orange { background: #ff9800; }
+.student { background: #f9f9f9; padding: 12px; margin: 6px 0; border-radius: 10px; text-align: left; }
+body.dark .student { background: #2a2a2a; }
+.badge { padding: 3px 8px; border-radius: 10px; color: white; font-size: 12px; }
+.paid { background: green; } .notpaid { background: red; }
+.bar-wrap { text-align: left; margin: 5px 0; }
+.bar { height: 18px; background: #1877f2; border-radius: 5px; color: white; font-size: 12px; padding-left: 5px; }
+#main { display: none; }
+.footer { font-size: 12px; color: #888; margin-top: 20px; }
+</style>
+</head>
+<body>
+
+<div class="box">
+<h1>🏫 School App</h1>
+<p>Made with ❤️ by Edgar Nyandoro</p>
+<button class="black" onclick="toggleDark()">🌙 Dark Mode</button>
+<br><br>
+<button onclick="showTab('teacher')">👨‍🏫 Teacher</button>
+<button class="purple" onclick="showTab('parent')">👨‍👩‍👧 Parent View</button>
+
+<div id="teacherTab">
+<input id="teacher" placeholder="Teacher Name">
+<input id="pass" type="password" placeholder="Password 1234">
+<br><button onclick="login()">Login 🔓</button>
+</div>
+
+<div id="parentTab" style="display:none">
+<p>Parent: Search your child</p>
+<input id="parentSearch" placeholder="Enter child name">
+<br><button class="purple" onclick="parentSearch()">View Report 👀</button>
+<div id="parentResult"></div>
+</div>
+</div>
+
+<div id="main">
+<div class="box">
+<h2>Welcome, <span id="teacherName"></span> 👋</h2>
+<input id="name" placeholder="Student Name">
+<input id="class" placeholder="Class e.g. Form 2">
+<input id="maths" type="number" placeholder="Maths /100">
+<input id="english" type="number" placeholder="English /100">
+<input id="kiswahili" type="number" placeholder="Kiswahili /100">
+<input id="science" type="number" placeholder="Science /100">
+<input id="social" type="number" placeholder="Social /100">
+<select id="fees"><option value="Paid">Fees: Paid ✅</option><option value="Not Paid">Fees: Not Paid ❌</option></select>
+<select id="attend"><option value="Present">Attendance: Present ✅</option><option value="Absent">Attendance: Absent</option></select>
+<br>
+<button id="saveBtn" onclick="addStudent()">Add Student ✅</button>
+<button class="orange" onclick="exportCSV()">Export CSV 📥</button>
+<button class="green" onclick="showTopper()">Topper 🏆</button>
+<button class="red" onclick="logout()">Logout</button>
+<div id="result"></div>
+<h3>📊 Class Performance Graph</h3>
+<div id="graph"></div>
+</div>
+
+<div class="box">
+<h3>All Students (<span id="count">0</span>) | Avg: <span id="avg">0</span>%</h3>
+<input id="search" placeholder="Search..." oninput="showStudents()">
+<div id="list"></div>
+</div>
+</div>
+
+<p class="footer">© 2026 Edgar Nyandoro | School App Project | Built in VS Code</p>
+
+<script>
+let students = JSON.parse(localStorage.getItem("studentsV8") || "[]");
+let editIndex = -1;
+function save(){ localStorage.setItem("studentsV8", JSON.stringify(students)); }
+function toggleDark(){ document.body.classList.toggle("dark"); }
+function showTab(t){
+  document.getElementById("teacherTab").style.display = t==="teacher" ? "block" : "none";
+  document.getElementById("parentTab").style.display = t==="parent" ? "block" : "none";
+}
+function login(){
+  let t = document.getElementById("teacher").value || "Teacher";
+  if(document.getElementById("pass").value !== "1234"){ alert("Password is 1234"); return; }
+  document.getElementById("teacherName").innerText = t;
+  document.getElementById("main").style.display = "block";
+  showStudents();
+}
+function logout(){ location.reload(); }
+function getGrade(avg){ if(avg>=80) return "A 🔥"; if(avg>=65) return "B 💪"; if(avg>=50) return "C"; if(avg>=40) return "D"; return "E"; }
+
+function addStudent(){
+  let name = document.getElementById("name").value;
+  let cls = document.getElementById("class").value;
+  let subjects = { Maths: Number(document.getElementById("maths").value), English: Number(document.getElementById("english").value), Kiswahili: Number(document.getElementById("kiswahili").value), Science: Number(document.getElementById("science").value), Social: Number(document.getElementById("social").value) };
+  let fees = document.getElementById("fees").value;
+  let attend = document.getElementById("attend").value;
+  if(!name){ alert("Enter name!"); return; }
+  let total = Object.values(subjects).reduce((a,b)=>a+b,0);
+  let avg = total/5;
+  let data = {name, cls, subjects, total, avg, grade: getGrade(avg), fees, attend};
+  if(editIndex >= 0){ students[editIndex] = data; editIndex = -1; document.getElementById("saveBtn").innerText = "Add Student ✅"; document.getElementById("result").innerHTML = `<p style="background:#fff3cd;padding:10px;border-radius:8px">✏️ ${name} updated!</p>`; }
+  else { students.push(data); document.getElementById("result").innerHTML = `<p style="background:#e8f5e9;padding:10px;border-radius:8px">✅ ${name} saved! ${avg.toFixed(1)}%</p>`; }
+  save(); showStudents();
+  ["name","maths","english","kiswahili","science","social"].forEach(id=>document.getElementById(id).value="");
+}
+
+function editStudent(i){
+  let s = students[i];
+  document.getElementById("name").value = s.name;
+  document.getElementById("class").value = s.cls;
+  document.getElementById("maths").value = s.subjects.Maths;
+  document.getElementById("english").value = s.subjects.English;
+  document.getElementById("kiswahili").value = s.subjects.Kiswahili;
+  document.getElementById("science").value = s.subjects.Science;
+  document.getElementById("social").value = s.subjects.Social;
+  document.getElementById("fees").value = s.fees;
+  document.getElementById("attend").value = s.attend;
+  editIndex = i;
+  document.getElementById("saveBtn").innerText = "Update Student ✏️";
+  window.scrollTo(0,0);
+  alert("Now edit the marks at top and click Update!");
+}
+
+function showStudents(){
+  let q = document.getElementById("search").value.toLowerCase();
+  let filtered = students.filter(s=>s.name.toLowerCase().includes(q));
+  document.getElementById("count").innerText = students.length;
+  document.getElementById("avg").innerText = students.length ? (students.reduce((a,b)=>a+b.avg,0)/students.length).toFixed(1) : 0;
+  document.getElementById("list").innerHTML = filtered.map(s=>`
+    <div class="student"><b>${s.name}</b> - ${s.cls} | ${s.avg.toFixed(1)}% | ${s.grade}<br>
+    <span class="badge ${s.fees==="Paid"?"paid":"notpaid"}">${s.fees}</span> ${s.attend}
+    <button style="float:right;padding:5px 10px" onclick="editStudent(${students.indexOf(s)})">Edit ✏️</button>
+    <button class="red" style="float:right;padding:5px 10px;margin-right:5px" onclick="delStudent(${students.indexOf(s)})">X</button></div>`).join("") || "<p>No students yet</p>";
+  document.getElementById("graph").innerHTML = students.slice(-5).map(s=>`<div class="bar-wrap">${s.name} - ${s.avg.toFixed(0)}%<div class="bar" style="width:${s.avg}%">${s.avg.toFixed(0)}%</div></div>`).join("") || "<p>Add students to see graph</p>";
+}
+
+function delStudent(i){ if(confirm("Delete?")){ students.splice(i,1); save(); showStudents(); } }
+function showTopper(){
+  if(!students.length){ alert("No students!"); return; }
+  let top = students.reduce((a,b)=> a.avg > b.avg ? a : b);
+  document.getElementById("result").innerHTML = `<p style="background:#fff3cd;padding:12px;border-radius:8px">🏆 TOPPER: <b>${top.name}</b> - ${top.avg.toFixed(1)}% Grade ${top.grade}</p>`;
+}
+function exportCSV(){
+  if(!students.length){ alert("No students to export!"); return; }
+  let csv = "Name,Class,Maths,English,Kiswahili,Science,Social,Total,Average,Grade,Fees,Attendance\n";
+  students.forEach(s=>{ csv += `${s.name},${s.cls},${s.subjects.Maths},${s.subjects.English},${s.subjects.Kiswahili},${s.subjects.Science},${s.subjects.Social},${s.total},${s.avg.toFixed(1)},${s.grade},${s.fees},${s.attend}\n`; });
+  let blob = new Blob([csv], {type:"text/csv"});
+  let a = document.createElement("a"); a.href = URL.createObjectURL(blob); a.download = "school-report.csv"; a.click();
+}
+function parentSearch(){
+  let q = document.getElementById("parentSearch").value.toLowerCase();
+  let s = students.find(x=>x.name.toLowerCase()===q);
+  let div = document.getElementById("parentResult");
+  if(!s){ div.innerHTML = `<p style="color:red">❌ Not found</p>`; return; }
+  let bars = Object.entries(s.subjects).map(([sub,mark])=>`<div class="bar-wrap">${sub}: ${mark}<div class="bar" style="width:${mark}%">${mark}</div></div>`).join("");
+  div.innerHTML = `<div style="background:#e8f5e9;padding:15px;border-radius:10px;text-align:left;margin-top:10px"><h3>Report for ${s.name} - ${s.cls}</h3><p><b>Average:</b> ${s.avg.toFixed(1)}% | <b>Grade:</b> ${s.grade}</p><p><b>Fees:</b> ${s.fees} | <b>Attendance:</b> ${s.attend}</p>${bars}<p>${s.avg>=65 ? "Your child is doing very well!" : "Your child needs extra support."}</p></div>`;
+}
+showStudents();
+</script>
+</body>
+</html>
